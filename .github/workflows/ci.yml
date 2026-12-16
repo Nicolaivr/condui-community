@@ -110,7 +110,7 @@ jobs:
         id: metadata
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/xoliul/condui-community
+          images: ghcr.io/nicolaivr/condui-community
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
             type=raw,value=preview-${{ steps.preview.outputs.name }},enable=${{ steps.preview.outputs.name != '' }}
