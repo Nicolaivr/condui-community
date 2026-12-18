@@ -25,6 +25,7 @@ const SAVE_DELAY_MS = 1_000
 export function resolveEditorPreferences(
   fields: EditorPreferenceField[],
   remote: Record<string, unknown> | null,
+  initialDefaults?: Record<string, unknown>,
 ): { apply: Record<string, unknown>; stored: Record<string, unknown>; save: boolean } {
   const stored: Record<string, unknown> = { ...(remote ?? {}) }
   const apply: Record<string, unknown> = {}
@@ -34,7 +35,10 @@ export function resolveEditorPreferences(
     if (field.isValid(value)) {
       apply[field.key] = value
     } else {
-      stored[field.key] = field.read()
+      stored[field.key] = initialDefaults && field.isValid(initialDefaults[field.key])
+        ? initialDefaults[field.key]
+        : field.read()
+      if (initialDefaults && field.isValid(initialDefaults[field.key])) apply[field.key] = initialDefaults[field.key]
       save = true
     }
   }
@@ -53,6 +57,7 @@ export function startEditorPreferenceSync(
   remote: EditorPreferencesRemote,
   fields: EditorPreferenceField[],
   subscribe: (onChange: () => void) => () => void,
+  initialDefaults?: Record<string, unknown>,
 ): () => void {
   let stopped = false
   let ready = false
@@ -78,7 +83,7 @@ export function startEditorPreferenceSync(
   const pull = async () => {
     const loaded = await remote.load()
     if (stopped || saveTimer) return
-    const resolved = resolveEditorPreferences(fields, loaded)
+    const resolved = resolveEditorPreferences(fields, loaded, initialDefaults)
     stored = resolved.stored
     applying = true
     try {

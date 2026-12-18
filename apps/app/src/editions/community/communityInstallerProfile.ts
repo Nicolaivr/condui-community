@@ -9,7 +9,7 @@ import {
   type InstallerAddress,
   type InstallerProfile,
 } from '@/lib/installerProfileLocalStorage'
-import { getServerSetting, isServerStorageEnabled, putServerSetting } from './communityServerStorage'
+import { getServerSetting, isMultiUserModeEnabled, isServerStorageEnabled, putServerSetting } from './communityServerStorage'
 
 export type { InstallerAddress, InstallerProfile, InstallerProfileData }
 
@@ -21,6 +21,9 @@ export async function getInstallerProfile(
   if (!(await isServerStorageEnabled())) return getLocalInstallerProfile(null)
   const stored = await getServerSetting<unknown>(LEGACY_INSTALLER_PROFILE_KEY)
   if (stored === undefined) {
+    if (await isMultiUserModeEnabled()) {
+      return { ...EMPTY_INSTALLER_PROFILE, address: { ...EMPTY_INSTALLER_PROFILE.address } }
+    }
     // First use of server storage: start from the profile this browser already had.
     const browserProfile = await getLocalInstallerProfile(null)
     if (!isInstallerProfileEmpty(browserProfile)) await setInstallerProfile(browserProfile)

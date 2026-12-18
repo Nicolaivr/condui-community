@@ -8,9 +8,10 @@ Condui Community is the local, self-hosted edition of Condui, a tool for creatin
 Belgian electrical installation diagrams. It is intended for people who want to keep their project
 files and working environment under their own control.
 
-The Community edition works without sign-in or a managed Condui service. Projects are stored in the
-browser on the device running the application, or optionally in a folder on the server that runs
-it, and can be downloaded as portable project archives.
+The Community edition works without a managed Condui service. By default it needs no sign-in:
+projects are stored in the browser or optionally on the server. An installation can instead enable
+local multi-user accounts with private server projects. Projects can be downloaded as portable
+project archives.
 These archives are fully compatible in both directions with the hosted, paid Condui edition: the
 same project can be opened and edited in either edition and moved between them without conversion.
 
@@ -31,10 +32,9 @@ The interface is available in Dutch, French, and English.
 
 ## What is different from the hosted Condui product
 
-Condui Community is deliberately local and meant for a single user. Accounts, managed storage,
-multi-user collaboration, sharing, project history, managed backups, and hosted integrations are
-not included. Optional server storage keeps one shared project list for everyone who can reach the
-installation; it has no user accounts.
+Condui Community is self-hosted. Its default mode is single-user; optional multi-user mode provides
+local accounts and private projects. Project sharing, real-time collaboration, project history,
+managed storage, managed backups, and hosted integrations are not included.
 
 Project templates are a hosted Condui feature and are not included in Community. Community projects
 start from an empty local project or an imported project archive.
@@ -70,8 +70,8 @@ podman pull ghcr.io/xoliul/condui-community:latest
 podman run --rm -p 8080:8080 ghcr.io/xoliul/condui-community:latest
 ```
 
-The container serves the application and the local file-conversion endpoints it needs. It does not
-require a database or a separate backend service.
+The container serves the application and the local file-conversion endpoints it needs. Multi-user
+mode uses a local SQLite database; no separate database service is required.
 
 If the browser shows a blank page, look at the browser developer console rather than Docker logs.
 The application runs in the browser; container logs only show whether the local web server started.
@@ -122,6 +122,50 @@ before reaching it over the internet.
 Condui decides whether a visitor is on your network from their address and, when Docker hides that
 address (Docker Desktop on Windows and macOS), from the address typed in the browser. A real
 internet domain name then counts as outside your network, even when it points to a local address.
+
+## Optional multi-user mode
+
+Multi-user mode requires a writable, persistent `/data` volume. Set
+`CONDUI_MULTI_USER=true`, `CONDUI_ADMIN_USERNAME` and `CONDUI_ADMIN_PASSWORD` before starting the
+server for the first time. Usernames are 3–64 ASCII letters, numbers, dots, underscores or hyphens;
+passwords must be 12–256 characters. Supply the administrator password through your deployment's
+secret mechanism, not a committed Compose file. Bootstrap credentials are used only when the
+account database is first created and can be removed afterward.
+
+For example, add these environment settings alongside the volume in the server-storage example:
+
+```yaml
+    environment:
+      CONDUI_MULTI_USER: "true"
+      CONDUI_ADMIN_USERNAME: "admin"
+      CONDUI_ADMIN_PASSWORD: "${CONDUI_ADMIN_PASSWORD:?Set a strong administrator password}"
+```
+
+In this mode, the administrator creates and manages accounts. Projects and server settings are
+private to each user; sharing is not yet available. Browser-only projects are not automatically
+imported into an account: download them as project archives in single-user mode and import them
+after signing in. The first administrator receives a copy of existing server projects and
+settings; the original single-user files are left untouched. Switching modes later does not sync
+the two copies.
+
+MCP is disabled until an administrator selects one active account and creates a token in the
+administration interface. The token can access only that account's projects. Changing the selected
+account, disabling it, or turning MCP off invalidates access through the previous selection.
+Administrators can select any active account and use its MCP token to read and edit that account's
+projects. Single-user MCP tokens do not carry over to multi-user mode.
+
+Use HTTPS behind a trusted reverse proxy for remote access. Set `CONDUI_PUBLIC_ORIGIN` to the exact
+external origin, for example `https://condui.example.com` (without a trailing slash), and set
+`CONDUI_SECURE_COOKIES=true`. Plain HTTP exposes passwords and sessions to the network. The
+single-user `CONDUI_PASSWORD` and network-only access rules do not apply in multi-user mode.
+Multi-user mode requires a server connection; browser storage is not an account security boundary,
+so use separate operating-system or browser profiles on shared computers.
+
+Back up the **entire** data directory, including `accounts/`, and stop the server while making a
+file-level backup so the SQLite database and project files remain consistent. Deleting an account
+revokes its access but retains its project files under `accounts/users/` for manual recovery.
+Protect backups and server filesystem access: administrators of the server can read all stored
+data. Run only one server instance against a data directory at a time.
 
 ## Run from source
 

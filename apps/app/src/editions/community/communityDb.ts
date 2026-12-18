@@ -9,6 +9,7 @@ import {
   deleteServerProject,
   getServerProject,
   isServerStorageEnabled,
+  isMultiUserModeEnabled,
   listServerProjects,
   putServerProject,
   ServerStorageConflictError,
@@ -163,7 +164,7 @@ export async function getProjectRemoteRevision(projectId: string): Promise<strin
 
 /** Projects still kept in this browser while the server stores projects. */
 export async function listBrowserOnlyProjects(): Promise<ProjectMetadata[]> {
-  if (!(await isServerStorageEnabled())) return []
+  if (!(await isServerStorageEnabled()) || await isMultiUserModeEnabled()) return []
   return listBrowserProjects()
 }
 
@@ -172,6 +173,7 @@ export async function listBrowserOnlyProjects(): Promise<ProjectMetadata[]> {
  * A project the server already has is left untouched on both sides.
  */
 export async function moveBrowserProjectsToServer(): Promise<{ moved: number; skipped: number }> {
+  if (await isMultiUserModeEnabled()) throw new Error('Browser project migration is unavailable in multi-user mode.')
   let moved = 0
   let skipped = 0
   for (const metadata of await listBrowserProjects()) {

@@ -11,7 +11,7 @@ import {
   saveProject,
   type ProjectMetadata,
 } from '@/lib/db'
-import { loadHomeProjectLayout, type HomeProjectLayout } from '@/lib/homeProjectLayout'
+import { loadHomeProjectLayout, normalizeHomeProjectLayout, type HomeProjectLayout } from '@/lib/homeProjectLayout'
 import NewProjectDialog from '@/components/home/NewProjectDialog'
 import DeleteConfirmDialog from '@/components/home/DeleteConfirmDialog'
 import { LocalProjectBrowser } from '@/components/home/LocalProjectBrowser'
@@ -35,6 +35,9 @@ import { listBrowserOnlyProjects, moveBrowserProjectsToServer } from './communit
 import { loadCommunityHomeLayout, saveCommunityHomeLayout } from './communityHomeLayout'
 import { isServerStorageEnabled } from './communityServerStorage'
 import { buildTimestampedExportFilename } from '@/lib/export/exportFilename'
+import { isMultiUserMode } from './communityAuth'
+import { CommunityAccount } from './CommunityAuthUI'
+import { getServerSetting, putServerSetting } from './communityServerStorage'
 
 const communityPrimaryButtonClass =
   'rounded-md bg-sky-600 font-semibold text-white shadow-md transition-colors duration-200 hover:bg-sky-700 hover:shadow-lg'
@@ -124,12 +127,13 @@ export default function CommunityHome() {
   const importRef = useRef<HTMLInputElement>(null)
   const trikImportRef = useRef<HTMLInputElement>(null)
   const actionsAnchorRef = useRef<HTMLDivElement>(null)
-  const [layout, setLayout] = useState<HomeProjectLayout>(() => loadHomeProjectLayout(null))
+  const [layout, setLayout] = useState<HomeProjectLayout>(() => isMultiUserMode() ? normalizeHomeProjectLayout(null) : loadHomeProjectLayout(null))
   const layoutRef = useRef<HomeProjectLayout>(layout)
   const browser = useProjectBrowserQuery()
   const [{ projects, query: projectsQuery }, setProjects] = useState<{ projects: ProjectMetadata[]; query?: typeof browser.query }>({ projects: [] })
   const refreshSequence = useRef(0)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false)
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState<ProjectMetadata | null>(null)
@@ -143,7 +147,9 @@ export default function CommunityHome() {
       setLayout((previous) => {
         const next = typeof updater === 'function' ? updater(previous) : updater
         layoutRef.current = next
-        saveCommunityHomeLayout(next)
+        if (isMultiUserMode()) {
+          void putServerSetting('homeProjectLayout', next).catch((error) => logger.error('Failed to save project folders:', error))
+        } else saveCommunityHomeLayout(next)
         return next
       })
     },
@@ -158,17 +164,19 @@ export default function CommunityHome() {
   const refresh = useCallback(async () => {
     const sequence = ++refreshSequence.current
     const [nextProjects, browserOnlyProjects] = await Promise.all([
-      getProjectBrowserPage(browser.query), listBrowserOnlyProjects(),
+      getProjectBrowserPage(browser.query), isMultiUserMode() ? Promise.resolve([]) : listBrowserOnlyProjects(),
     ])
     if (sequence !== refreshSequence.current) return
     setProjects({ projects: nextProjects, query: browser.query })
     setBrowserOnlyCount(browserOnlyProjects.length)
+    setLoadError('')
     setLoading(false)
   }, [browser.query])
 
   useEffect(() => {
     void refresh().catch((error) => {
       logger.error('Failed to list local projects:', error)
+      setLoadError(error instanceof Error ? error.message : String(error))
       setLoading(false)
     })
   }, [refresh])
@@ -178,7 +186,9 @@ export default function CommunityHome() {
     void isServerStorageEnabled().then((enabled) => {
       if (!cancelled) setServerStorage(enabled)
     })
-    void loadCommunityHomeLayout()
+    void (isMultiUserMode()
+      ? getServerSetting<unknown>('homeProjectLayout').then(normalizeHomeProjectLayout)
+      : loadCommunityHomeLayout())
       .then((stored) => {
         if (cancelled) return
         layoutRef.current = stored
@@ -320,7 +330,10 @@ export default function CommunityHome() {
                 {t('views.eendraad')} + {t('views.plan')} Designer
               </p>
             </div>
-            <EditorPreferencesToolbar />
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <CommunityAccount />
+              <EditorPreferencesToolbar />
+            </div>
           </div>
         </div>
       </header>
@@ -495,7 +508,18 @@ export default function CommunityHome() {
           )}
 
           <ProjectBrowserSearch browser={browser} count={projects.length} query={projectsQuery} />
-          {loading ? (
+          {loadError ? (
+            <div role="alert" className="space-y-3 text-red-700 dark:text-red-300">
+              <p>{t('multiUser.projectsFailed', { error: loadError })}</p>
+              <button type="button" className={`px-4 py-2 ${communityPrimaryButtonClass}`} onClick={() => {
+                setLoading(true)
+                void refresh().catch((error) => {
+                  setLoadError(error instanceof Error ? error.message : String(error))
+                  setLoading(false)
+                })
+              }}>{t('multiUser.retry')}</button>
+            </div>
+          ) : loading ? (
             <div className="flex items-center justify-center py-20">
               <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-sky-600" />
             </div>

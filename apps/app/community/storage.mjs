@@ -238,13 +238,13 @@ function sendJson(response, statusCode, value) {
 }
 
 /** Handles `/api/storage/...`; returns false for other paths. */
-export async function handleStorageRequest(storage, request, response, pathname) {
+export async function handleStorageRequest(storage, request, response, pathname, { multiUser = false } = {}) {
   if (pathname !== '/api/storage' && !pathname.startsWith('/api/storage/')) return false
   const method = request.method ?? 'GET'
   try {
     if (pathname === '/api/storage') {
       if (method !== 'GET') throw new StorageError(405, 'Method not allowed.')
-      sendJson(response, 200, { enabled: Boolean(storage) })
+      sendJson(response, 200, { enabled: Boolean(storage), multiUser })
       return true
     }
     if (!storage) throw new StorageError(404, 'Server storage is not enabled.')

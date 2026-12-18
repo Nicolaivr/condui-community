@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { createAccessGuard, sendAccessDenied, validateConfiguredPassword } from './access.mjs'
 import { handleStorageRequest, openStorage, resolveDataDirectory } from './storage.mjs'
 import { createMcpRoutes } from './mcp.mjs'
+import { createAccounts } from './accounts.mjs'
 import { assertSupportedNodeVersion } from '../../../scripts/verify-node-version.mjs'
 
 assertSupportedNodeVersion()
@@ -25,10 +26,20 @@ if (!passwordCheck.ok) {
   console.error(passwordCheck.reason)
   process.exit(1)
 }
+const multiUser = process.env.CONDUI_MULTI_USER === 'true'
 const accessGuard = createAccessGuard({ password: passwordCheck.password })
 const dataDirectory = resolveDataDirectory()
 const storage = openStorage(dataDirectory)
+if (multiUser && !storage) {
+  throw new Error('Multi-user mode requires a writable persistent data directory.')
+}
+const accounts = multiUser ? await createAccounts({ dataDirectory }) : null
 const mcpRoutes = createMcpRoutes(storage)
+const userMcpRoutes = new Map()
+const routesForUser = (user) => {
+  if (!userMcpRoutes.has(user.id)) userMcpRoutes.set(user.id, createMcpRoutes(accounts.getStorage(user)))
+  return userMcpRoutes.get(user.id)
+}
 
 const conversionHandlers = new Map([
   ['/api/convert-pdf', '../netlify/functions-offline/convert-pdf.cjs'],
@@ -126,23 +137,87 @@ function serveFile(response, filePath) {
 }
 
 const server = createServer(async (request, response) => {
-  const url = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`)
+  let url
+  try {
+    url = new URL(request.url ?? '/', 'http://localhost')
+  } catch {
+    sendJson(response, 400, { error: 'Invalid request URL.' })
+    return
+  }
   if (url.pathname === '/healthz') {
     sendJson(response, 200, { ok: true, edition: 'community' })
     return
   }
 
-  // MCP clients authenticate with their bearer token, not the editor password.
-  if (await mcpRoutes.handleMcp(request, response, url.pathname)) return
-
-  const access = accessGuard.check(request)
-  if (access !== 'allow') {
-    sendAccessDenied(response, access)
+  // MCP clients authenticate with their bearer token, not a browser session.
+  if (url.pathname === '/mcp') {
+    if (accounts) {
+      const mcpUser = accounts.getMcpUser()
+      if (!mcpUser) {
+        sendJson(response, 404, { error: 'MCP is not enabled.' })
+        return
+      }
+      try {
+        await routesForUser(mcpUser).handleMcp(request, response, url.pathname)
+      } catch (error) {
+        console.error('MCP storage is unavailable:', error)
+        sendJson(response, 500, { error: 'MCP is unavailable.' })
+      }
+    } else {
+      await mcpRoutes.handleMcp(request, response, url.pathname)
+    }
     return
   }
 
-  if (await handleStorageRequest(storage, request, response, url.pathname)) return
-  if (await mcpRoutes.handleSettings(request, response, url.pathname)) return
+  if (accounts) {
+    if (await accounts.handle(request, response, url.pathname, routesForUser)) return
+    if (url.pathname.startsWith('/api/')) {
+      const user = accounts.getUser(request)
+      if (!user) {
+        sendJson(response, 401, { error: 'Sign in required.' })
+        return
+      }
+      if ((url.pathname === '/api/storage' || url.pathname.startsWith('/api/storage/')) &&
+          request.headers['x-condui-user'] !== user.id) {
+        sendJson(response, 409, { error: 'Session changed. Reload this tab.', code: 'SESSION_CHANGED' })
+        return
+      }
+      try {
+        accounts.checkOrigin(request)
+      } catch {
+        sendJson(response, 403, { error: 'Invalid request origin.' })
+        return
+      }
+      if (url.pathname === '/api/mcp/settings') {
+        sendJson(response, 200, { available: false })
+        return
+      }
+      if (url.pathname === '/api/storage' || url.pathname.startsWith('/api/storage/')) {
+        let userStorage
+        try {
+          userStorage = accounts.getStorage(user)
+        } catch (error) {
+          console.error('User storage is unavailable:', error)
+          sendJson(response, 500, { error: 'Server storage is unavailable.' })
+          return
+        }
+        if (await handleStorageRequest(userStorage, request, response, url.pathname, { multiUser: true })) return
+      }
+    }
+  } else {
+    const access = accessGuard.check(request)
+    if (access !== 'allow') {
+      sendAccessDenied(response, access)
+      return
+    }
+
+    if (url.pathname === '/api/auth/session' && request.method === 'GET') {
+      sendJson(response, 200, { multiUser: false })
+      return
+    }
+    if (await handleStorageRequest(storage, request, response, url.pathname)) return
+    if (await mcpRoutes.handleSettings(request, response, url.pathname)) return
+  }
 
   const conversionModule = conversionHandlers.get(url.pathname)
   if (conversionModule) {
@@ -176,7 +251,9 @@ server.listen(port, host, () => {
       : 'Projects are stored in each browser. Map a folder to /data to store them on the server.',
   )
   console.log(
-    accessGuard.requiresPassword
+    multiUser
+      ? 'Multi-user accounts are enabled.'
+      : accessGuard.requiresPassword
       ? 'Access requires CONDUI_PASSWORD.'
       : 'Only devices on this network can connect. Set CONDUI_PASSWORD to allow access from elsewhere.',
   )

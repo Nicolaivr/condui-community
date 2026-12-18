@@ -2,6 +2,7 @@
  * Client for the optional Community server storage (`apps/app/community/storage.mjs`). The server
  * enables it when a data folder is mapped; otherwise every call site keeps using browser storage.
  */
+import { isOfflineSingleUser } from './communityAuth'
 
 export interface ServerProjectMetadata {
   id: string
@@ -25,7 +26,7 @@ export class ServerStorageConflictError extends Error {
 
 const API_ROOT = '/api/storage'
 
-let enabledPromise: Promise<boolean> | null = null
+let storageModePromise: Promise<{ enabled: boolean; multiUser: boolean }> | null = null
 // Revision of each project as this browser last read or wrote it; saves are rejected when the
 // server holds a newer one, so two devices cannot silently overwrite each other.
 const knownRevisions = new Map<string, number>()
@@ -33,19 +34,41 @@ const conflictedProjects = new Set<string>()
 const forcedProjects = new Set<string>()
 const savingProjects = new Map<string, number>()
 
-export function isServerStorageEnabled(): Promise<boolean> {
-  enabledPromise ??= fetch(API_ROOT, { cache: 'no-store', headers: { Accept: 'application/json' } })
-    .then(async (response) => {
-      if (!response.ok) return false
-      const body = (await response.json()) as { enabled?: unknown }
-      return body.enabled === true
+function sessionHeaders(): Record<string, string> {
+  const userId = typeof window === 'undefined' ? null : window.sessionStorage.getItem('condui:session-user-id')
+  return userId ? { 'X-Condui-User': userId } : {}
+}
+
+function getStorageMode(): Promise<{ enabled: boolean; multiUser: boolean }> {
+  storageModePromise ??= fetch(API_ROOT, { cache: 'no-store', headers: { Accept: 'application/json', ...sessionHeaders() } })
+    .catch((error: unknown) => {
+      if (error instanceof TypeError && isOfflineSingleUser()) return null
+      throw error
     })
-    .catch(() => false)
-  return enabledPromise
+    .then(async (response) => {
+      if (!response) return { enabled: false, multiUser: false }
+      if (!response.ok) throw new Error(`Server storage check failed (${response.status}).`)
+      const body = (await response.json()) as { enabled?: unknown; multiUser?: unknown } | null
+      if (!body || typeof body.enabled !== 'boolean') throw new Error('Invalid server storage response.')
+      return { enabled: body.enabled === true, multiUser: body.multiUser === true }
+    })
+    .catch((error: unknown) => {
+      storageModePromise = null
+      throw error
+    })
+  return storageModePromise
+}
+
+export async function isServerStorageEnabled(): Promise<boolean> {
+  return (await getStorageMode()).enabled
+}
+
+export async function isMultiUserModeEnabled(): Promise<boolean> {
+  return (await getStorageMode()).multiUser
 }
 
 export function resetServerStorageStateForTests(): void {
-  enabledPromise = null
+  storageModePromise = null
   knownRevisions.clear()
   conflictedProjects.clear()
   forcedProjects.clear()
@@ -56,10 +79,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<{ status: n
   const response = await fetch(`${API_ROOT}${path}`, {
     cache: 'no-store',
     ...init,
-    headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { Accept: 'application/json', ...sessionHeaders(), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
   })
   const text = response.status === 204 ? '' : await response.text()
   const body = (text ? JSON.parse(text) : null) as T
+  if ((body as { code?: string } | null)?.code === 'SESSION_CHANGED') {
+    throw new Error('Your session changed in another tab. Reload this tab before continuing.')
+  }
   if (!response.ok && response.status !== 404 && response.status !== 409) {
     const message = (body as { error?: string } | null)?.error ?? `Server storage failed (${response.status}).`
     throw new Error(message)

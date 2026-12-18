@@ -58,7 +58,7 @@ function sameList(left: string[], right: string[]): boolean {
 }
 
 /** Keeps the library favourites in step with a remote copy. Returns a stop function. */
-export function startSymbolFavoritesSync(remote: SymbolFavoritesRemote): () => void {
+export function startSymbolFavoritesSync(remote: SymbolFavoritesRemote, mergeLocal = true): () => void {
   let stopped = false
   let ready = false
   let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -84,7 +84,9 @@ export function startSymbolFavoritesSync(remote: SymbolFavoritesRemote): () => v
     const loaded = normalizeFavoriteSymbols(await remote.load())
     if (stopped || saveTimer) return
     const local = useLibraryStore.getState().favoriteSymbols
-    const resolved = resolveFavoriteSymbols(local, loaded, readMergedScopes().includes(remote.scope))
+    const resolved = mergeLocal
+      ? resolveFavoriteSymbols(local, loaded, readMergedScopes().includes(remote.scope))
+      : { favorites: loaded ?? [], save: loaded === null }
     lastRemote = loaded ?? []
     markScopeMerged(remote.scope)
     if (!sameList(local, resolved.favorites)) useLibraryStore.setState({ favoriteSymbols: resolved.favorites })
