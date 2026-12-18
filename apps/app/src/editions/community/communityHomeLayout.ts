@@ -5,7 +5,7 @@ import {
   type HomeProjectLayout,
 } from '@/lib/homeProjectLayout'
 import { logger } from '@/lib/logger'
-import { getServerSetting, isServerStorageEnabled, putServerSetting } from './communityServerStorage'
+import { getServerSetting, isMultiUserModeEnabled, isServerStorageEnabled, putServerSetting } from './communityServerStorage'
 
 const HOME_LAYOUT_SETTING_KEY = 'homeProjectLayout'
 
@@ -16,8 +16,9 @@ export async function loadCommunityHomeLayout(): Promise<HomeProjectLayout> {
   const stored = await getServerSetting<unknown>(HOME_LAYOUT_SETTING_KEY)
   if (stored !== undefined) return normalizeHomeProjectLayout(stored)
   // First use of server storage: keep the folders this browser already had.
-  await putServerSetting(HOME_LAYOUT_SETTING_KEY, browserLayout)
-  return browserLayout
+  const initialLayout = await isMultiUserModeEnabled() ? normalizeHomeProjectLayout(null) : browserLayout
+  await putServerSetting(HOME_LAYOUT_SETTING_KEY, initialLayout)
+  return initialLayout
 }
 
 export function saveCommunityHomeLayout(layout: HomeProjectLayout): void {

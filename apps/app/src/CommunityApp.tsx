@@ -14,19 +14,29 @@ import {
 import { useBaseAppEffects } from '@/hooks/useBaseAppEffects'
 import { useCommunitySymbolFavoritesSync } from '@/editions/community/communitySymbolFavorites'
 import { useCommunityEditorPreferencesSync } from '@/editions/community/communityEditorPreferences'
+import { CommunityAuthGate, CommunityUsers } from '@/editions/community/CommunityAuthUI'
 
 const OneWireForkDevPage = import.meta.env.DEV
   ? lazy(() => import('./pages/dev/OneWireForkDevPage'))
   : null
 
 export default function CommunityApp() {
-  useBaseAppEffects()
+  return <CommunityAuthGate><CommunityRoutes /></CommunityAuthGate>
+}
+
+function CommunityPreferenceSync() {
   useCommunitySymbolFavoritesSync()
   useCommunityEditorPreferencesSync()
+  return null
+}
+
+function CommunityRoutes() {
+  useBaseAppEffects()
   const basename = import.meta.env.BASE_URL ?? '/'
 
   return (
     <Router basename={basename}>
+      <CommunityPreferenceSync />
       <OfflineConnectivityNotice />
       <DeployRefreshBanner />
       <Routes>
@@ -34,6 +44,7 @@ export default function CommunityApp() {
           <Route index element={<Home />} />
           <Route path="demo" element={<DemoProjectPage />} />
           <Route path="project/:id" element={<ProjectPage />} />
+          <Route path="admin/users" element={<CommunityUsers />} />
           {OneWireForkDevPage ? (
             <Route path="dev/onewire-forks" element={<Suspense fallback={null}><OneWireForkDevPage /></Suspense>} />
           ) : null}

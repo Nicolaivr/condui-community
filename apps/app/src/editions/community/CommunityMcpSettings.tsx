@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { McpClientPicker, McpCopyRow } from '@/components/settings/McpClientPicker'
 import { mcpButtonClassName as buttonClassName, mcpCodeClassName as codeClassName, useMcpClient } from '@/components/settings/mcpClient'
+import { isMultiUserMode } from './communityAuth'
 
 /**
  * MCP settings of a Community server with server storage: turn the `/mcp` endpoint on with a new
@@ -23,6 +24,10 @@ async function readState(response: Response): Promise<McpState> {
 }
 
 export function EditionMcpSettings() {
+  return isMultiUserMode() ? null : <SingleUserMcpSettings />
+}
+
+function SingleUserMcpSettings() {
   const { t } = useTranslation()
   const [client, setClient] = useMcpClient()
   const [state, setState] = useState<McpState | null>(null)

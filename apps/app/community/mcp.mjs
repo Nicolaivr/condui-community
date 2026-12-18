@@ -95,9 +95,9 @@ export function createMcpRoutes(storage, log = console) {
     for (const [name, value] of Object.entries(request.headers)) {
       if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value)
     }
-    const fetchRequest = new Request(`${requestOrigin(request)}/mcp`, { method, headers, body })
     let result
     try {
+      const fetchRequest = new Request(`${requestOrigin(request)}/mcp`, { method, headers, body })
       result = await service.handle(fetchRequest)
     } catch (error) {
       log.error('MCP request failed:', error)
@@ -158,5 +158,11 @@ export function createMcpRoutes(storage, log = console) {
     return true
   }
 
-  return { handleMcp, handleSettings }
+  async function runAction(action) {
+    const service = await loadService()
+    if (!service) throw new Error('MCP is not built on this server.')
+    return service.runAction(action)
+  }
+
+  return { handleMcp, handleSettings, runAction }
 }
