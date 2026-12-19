@@ -1,4 +1,22 @@
 {
+  "sharing": {
+    "lockExpired": "Die Bearbeitungssperre ist abgelaufen. Laden Sie vor dem Bearbeiten die neueste Version.",
+    "sharedBy": "Geteilt von {{username}}",
+    "shareProject": "Projekt teilen",
+    "permissions": "Alle mit Zugriff können dieses Projekt bearbeiten, teilen oder löschen. Es kann nur eine Person gleichzeitig bearbeiten.",
+    "noUsers": "Es gibt keine weiteren aktiven Benutzer.",
+    "owner": "Eigentümer",
+    "share": "Teilen",
+    "remove": "Zugriff entfernen",
+    "deleteEveryone": "Das Projekt wird für alle mit Zugriff gelöscht.",
+    "anotherUser": "eine andere Person",
+    "editingBy": "{{username}} bearbeitet dieses Projekt. Sie können es nur ansehen.",
+    "lockUnavailable": "Nur ansehen: Die Bearbeitungssperre konnte nicht überprüft werden ({{error}}).",
+    "requestEdit": "Bearbeitung versuchen",
+    "discardUnsaved": "Ihre ungespeicherten Änderungen gehen beim Neuladen verloren. Fortfahren?",
+    "discardOnLeave": "Ohne Bearbeitungssperre können Sie nicht speichern. Verlassen und ungespeicherte Änderungen verwerfen?",
+    "saveBeforeLeaveFailed": "Ihre Änderungen konnten nicht gespeichert werden. Sie bleiben im Projekt: {{error}}"
+  },
   "multiUser": {
     "offlineSingleUser": "Server nicht erreichbar. Bis zur erneuten Verbindung und zum Neuladen sind nur Projekte in diesem Browser verfügbar.",
     "projectsFailed": "Projekte konnten nicht geladen werden: {{error}}",

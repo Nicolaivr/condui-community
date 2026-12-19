@@ -3,6 +3,7 @@
  * enables it when a data folder is mapped; otherwise every call site keeps using browser storage.
  */
 import { isOfflineSingleUser } from './communityAuth'
+import { projectLockToken } from './communityProjectSharing'
 
 export interface ServerProjectMetadata {
   id: string
@@ -11,6 +12,7 @@ export interface ServerProjectMetadata {
   updatedAt: string
   lastOpened?: string
   revision: number
+  ownerName?: string | null
 }
 
 export const SERVER_STORAGE_CONFLICT_EVENT = 'condui-community:storage-conflict'
@@ -75,11 +77,12 @@ export function resetServerStorageStateForTests(): void {
   savingProjects.clear()
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
+async function request<T>(path: string, init?: RequestInit, projectId?: string): Promise<{ status: number; body: T }> {
+  const lockToken = projectId ? projectLockToken(projectId) : undefined
   const response = await fetch(`${API_ROOT}${path}`, {
     cache: 'no-store',
     ...init,
-    headers: { Accept: 'application/json', ...sessionHeaders(), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { Accept: 'application/json', ...sessionHeaders(), ...(lockToken ? { 'X-Condui-Project-Lock': lockToken } : {}), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
   })
   const text = response.status === 204 ? '' : await response.text()
   const body = (text ? JSON.parse(text) : null) as T
@@ -140,7 +143,7 @@ export async function putServerProject(
         force,
         lastOpened: options.lastOpened,
       }),
-    })
+    }, id)
   } finally {
     const remaining = (savingProjects.get(id) ?? 1) - 1
     if (remaining > 0) savingProjects.set(id, remaining)
@@ -183,7 +186,7 @@ export function overwriteServerProjectOnNextSave(id: string): void {
 }
 
 export async function deleteServerProject(id: string): Promise<void> {
-  await request(projectPath(id), { method: 'DELETE' })
+  await request(projectPath(id), { method: 'DELETE' }, id)
   knownRevisions.delete(id)
   conflictedProjects.delete(id)
   forcedProjects.delete(id)

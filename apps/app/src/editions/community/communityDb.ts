@@ -25,6 +25,7 @@ export interface ProjectMetadata {
   updatedAt: string
   lastOpened?: string
   storageMode: 'local'
+  ownerName?: string | null
 }
 
 export interface AppSettings {
@@ -67,6 +68,7 @@ function toProjectMetadata(metadata: ServerProjectMetadata): ProjectMetadata {
     updatedAt: metadata.updatedAt,
     lastOpened: metadata.lastOpened,
     storageMode: 'local',
+    ownerName: metadata.ownerName,
   }
 }
 

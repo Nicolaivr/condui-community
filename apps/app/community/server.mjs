@@ -37,7 +37,7 @@ const accounts = multiUser ? await createAccounts({ dataDirectory }) : null
 const mcpRoutes = createMcpRoutes(storage)
 const userMcpRoutes = new Map()
 const routesForUser = (user) => {
-  if (!userMcpRoutes.has(user.id)) userMcpRoutes.set(user.id, createMcpRoutes(accounts.getStorage(user)))
+  if (!userMcpRoutes.has(user.id)) userMcpRoutes.set(user.id, createMcpRoutes(accounts.collaboration.forUser(user, null, { mcp: true })))
   return userMcpRoutes.get(user.id)
 }
 
@@ -177,7 +177,8 @@ const server = createServer(async (request, response) => {
         sendJson(response, 401, { error: 'Sign in required.' })
         return
       }
-      if ((url.pathname === '/api/storage' || url.pathname.startsWith('/api/storage/')) &&
+      if ((url.pathname === '/api/storage' || url.pathname.startsWith('/api/storage/') ||
+          url.pathname.startsWith('/api/collaboration/')) &&
           request.headers['x-condui-user'] !== user.id) {
         sendJson(response, 409, { error: 'Session changed. Reload this tab.', code: 'SESSION_CHANGED' })
         return
@@ -192,10 +193,11 @@ const server = createServer(async (request, response) => {
         sendJson(response, 200, { available: false })
         return
       }
+      if (await accounts.collaboration.handle(request, response, url.pathname, user)) return
       if (url.pathname === '/api/storage' || url.pathname.startsWith('/api/storage/')) {
         let userStorage
         try {
-          userStorage = accounts.getStorage(user)
+          userStorage = accounts.collaboration.forUser(user, request)
         } catch (error) {
           console.error('User storage is unavailable:', error)
           sendJson(response, 500, { error: 'Server storage is unavailable.' })

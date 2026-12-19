@@ -7,10 +7,13 @@ import { CommunityAdminMcp } from './CommunityAdminMcp'
 import { resetMultiUserEditorPreferences } from './communityEditorPreferences'
 import { useLibraryStore } from '@/stores/libraryStore'
 import { ConduiLogo } from '@/components/branding/ConduiLogo'
+import { ThemeToggleButton } from '@/components/settings/ThemeToggleButton'
+import { useSettingsStore } from '@/stores/settingsStore'
+import { applyThemeToDocument } from '@/utils/userPreferences'
 
 const input = 'w-full rounded border border-slate-400 bg-white px-3 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white'
 const button = 'rounded bg-sky-700 px-4 py-2 font-semibold text-white hover:bg-sky-800 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600'
-const shell = 'min-h-dvh bg-slate-50 p-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:p-8'
+const shell = 'h-dvh overflow-y-auto bg-slate-50 p-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:p-8'
 const card = 'mx-auto max-w-md space-y-4 rounded-lg bg-white p-6 shadow dark:bg-slate-900'
 const AuthContext = createContext<CommunityUser | null>(null)
 const message = (error: unknown) => error instanceof Error ? error.message : String(error)
@@ -81,10 +84,15 @@ export function CommunityAuthGate({ children }: { children: ReactNode }) {
 
 function Login() {
   const { t } = useTranslation()
+  const themeMode = useSettingsStore((state) => state.theme.mode)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    applyThemeToDocument(themeMode)
+  }, [themeMode])
+
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError('')
     try {
@@ -95,11 +103,14 @@ function Login() {
     } catch (e) { setError(message(e)); setBusy(false) }
   }
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-sky-50 via-slate-50 to-sky-100 p-4 text-slate-900 dark:from-gray-900 dark:via-gray-800 dark:to-slate-900 dark:text-slate-100">
-      <form onSubmit={submit} className={`${card} w-full border border-slate-200 shadow-xl dark:border-slate-700 sm:p-8`}>
-        <div className="space-y-2 pb-3">
-          <ConduiLogo heightPx={32} />
-          <p className="text-sm text-slate-600 dark:text-slate-400">{t('views.eendraad')} + {t('views.plan')} Designer</p>
+    <main className="flex h-dvh justify-center overflow-y-auto bg-gradient-to-br from-sky-50 via-slate-50 to-sky-100 p-4 text-slate-900 dark:from-gray-900 dark:via-gray-800 dark:to-slate-900 dark:text-slate-100">
+      <form onSubmit={submit} className={`${card} my-auto w-full border border-slate-200 shadow-xl dark:border-slate-700 sm:p-8`}>
+        <div className="flex items-start justify-between gap-4 pb-3">
+          <div className="space-y-2">
+            <ConduiLogo heightPx={32} />
+            <p className="text-sm text-slate-600 dark:text-slate-400">{t('views.eendraad')} + {t('views.plan')} Designer</p>
+          </div>
+          <ThemeToggleButton />
         </div>
         <h1 className="text-2xl font-bold">{t('multiUser.signIn')}</h1>
         <label className="block space-y-1">
@@ -129,7 +140,7 @@ export function CommunityAccount() {
     try { await authRequest('/api/auth/logout', { method: 'POST' }); forgetSessionUser(); window.location.reload() }
     catch (e) { setError(message(e)); setBusy(false) }
   }
-  return <div className="flex flex-wrap items-center gap-2 text-sm"><span>{t('multiUser.signedInAs', { username: user.username })}</span>{user.role === 'admin' && <button className={button} onClick={() => navigate('/admin/users')}>{t('multiUser.manageUsers')}</button>}<button className={button} disabled={busy} onClick={() => void logout()}>{t('multiUser.signOut')}</button>{error && <p role="alert">{error}</p>}</div>
+  return <div className="flex flex-wrap items-center gap-2 text-sm"><span className="font-medium text-slate-700 dark:text-slate-200">{t('multiUser.signedInAs', { username: user.username })}</span>{user.role === 'admin' && <button className={button} onClick={() => navigate('/admin/users')}>{t('multiUser.manageUsers')}</button>}<button className={button} disabled={busy} onClick={() => void logout()}>{t('multiUser.signOut')}</button>{error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}</div>
 }
 
 export function CommunityUsers() {

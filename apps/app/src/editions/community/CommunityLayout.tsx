@@ -78,7 +78,17 @@ import {
 import { logger } from '@/lib/logger'
 import { buildTimestampedExportFilename } from '@/lib/export/exportFilename'
 
-export default function CommunityLayout({ demoMode = false }: { demoMode?: boolean }) {
+export default function CommunityLayout({
+  demoMode = false,
+  readOnly = false,
+  lockMessage,
+  onRequestEdit,
+}: {
+  demoMode?: boolean
+  readOnly?: boolean
+  lockMessage?: string
+  onRequestEdit?: () => void
+}) {
   const { t } = useTranslation()
   const navigate = useLocalizedNavigate()
   const dialog = useDialog()
@@ -117,8 +127,18 @@ export default function CommunityLayout({ demoMode = false }: { demoMode?: boole
   const compactEditor = useResponsiveEditorMode().isCompact
   const { openExportDialog, isExporting, exportProgress, currentPage } = useExportDialog()
 
-  useAutoSave({ disabled: demoMode })
-  useKeyboardShortcuts()
+  const capabilities = readOnly ? {
+    canEditProject: false,
+    canPlaceSymbols: false,
+    canDragItems: false,
+    canDeleteItems: false,
+    canUseRewireTools: false,
+    canEditFloorPlan: false,
+    canEditProperties: false,
+    canViewSensitiveProjectInfo: true,
+  } : undefined
+  useAutoSave({ disabled: demoMode || readOnly })
+  useKeyboardShortcuts({ capabilities })
 
   useEffect(() => {
     if (!menuOpen) return
@@ -151,13 +171,12 @@ export default function CommunityLayout({ demoMode = false }: { demoMode?: boole
 
   const backToMain = async () => {
     setMenuOpen(false)
-    if (!demoMode) await saveCurrentProject()
     navigate('/')
   }
 
   const downloadProject = async () => {
     setMenuOpen(false)
-    await saveCurrentProject()
+    if (!readOnly) await saveCurrentProject()
     const blob = await exportCommunityProject(useProjectStore.getState().currentProject!)
     downloadCommunityBlob(
       blob,
@@ -269,7 +288,7 @@ export default function CommunityLayout({ demoMode = false }: { demoMode?: boole
         documentInput: null,
         documentsEnabled: projectDocumentsImportEnabled,
       })
-  const importMenuItems: MenuActionItem[] = demoMode ? [] : sharedImportItems.map((item) => item.id === 'document' ? {
+  const importMenuItems: MenuActionItem[] = demoMode || readOnly ? [] : sharedImportItems.map((item) => item.id === 'document' ? {
     ...item, onSelect: () => {
       closeMenu()
       documentImportInputRef.current?.click()
@@ -504,9 +523,9 @@ export default function CommunityLayout({ demoMode = false }: { demoMode?: boole
           <button
             type="button"
             onClick={undo}
-            disabled={!canUndo}
+            disabled={readOnly || !canUndo}
             className={`flex items-center justify-center rounded-md p-2 transition-colors ${
-              canUndo
+              canUndo && !readOnly
                 ? 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700'
                 : 'cursor-not-allowed text-gray-400 dark:text-gray-500'
             }`}
@@ -518,9 +537,9 @@ export default function CommunityLayout({ demoMode = false }: { demoMode?: boole
           <button
             type="button"
             onClick={redo}
-            disabled={!canRedo}
+            disabled={readOnly || !canRedo}
             className={`flex items-center justify-center rounded-md p-2 transition-colors ${
-              canRedo
+              canRedo && !readOnly
                 ? 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700'
                 : 'cursor-not-allowed text-gray-400 dark:text-gray-500'
             }`}
@@ -539,22 +558,34 @@ export default function CommunityLayout({ demoMode = false }: { demoMode?: boole
           <EditorPreferencesToolbar />
         </div>
       </header>
+      {readOnly && lockMessage && (
+        <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-amber-100 px-4 py-2 text-sm text-amber-950 dark:bg-amber-900 dark:text-amber-50">
+          <span>{lockMessage}</span>
+          {onRequestEdit && (
+            <button type="button" onClick={onRequestEdit} className="rounded border border-current px-2 py-1 font-semibold">
+              {t('sharing.requestEdit')}
+            </button>
+          )}
+        </div>
+      )}
       <div className="relative flex-1 overflow-hidden">
         <main className="absolute inset-0 bg-slate-50 dark:bg-slate-950">
           <ViewLayout
+            capabilities={capabilities}
             popupPanelOptions={leftDockOptions}
             leftInsetPx={effectiveLeftDockWidth}
             rightInsetPx={effectiveRightPanelWidth}
             resizePreviewActive={leftDockResizePreviewWidth != null}
           />
-          <ArmedPlacementController enabled />
+          <ArmedPlacementController enabled={!readOnly} />
           <EditorHelp />
           <ExportCanvasPool />
-          {libraryWindowOpen ? <FloatingLibraryPanel /> : null}
+          {libraryWindowOpen && !readOnly ? <FloatingLibraryPanel /> : null}
           {tallyWindowOpen ? <HardwareTallyPanel /> : null}
           {validationWindowOpen ? <ValidationIssuesPanel /> : null}
         </main>
         <aside
+          inert={readOnly}
           style={{ width: effectiveLeftDockWidth }}
           className={`absolute inset-y-0 left-0 z-30 overflow-hidden border-r border-gray-200 dark:border-gray-700 ${
             leftDockResizePreviewWidth == null
@@ -595,7 +626,7 @@ export default function CommunityLayout({ demoMode = false }: { demoMode?: boole
           />
         ) : null}
         <div className="absolute inset-y-0 right-0 z-30 flex">
-          <PropertiesPanel />
+          <div inert={readOnly}><PropertiesPanel readOnly={readOnly} /></div>
         </div>
       </div>
       {isExporting ? <ExportProgress progress={exportProgress} currentPage={currentPage} /> : null}
