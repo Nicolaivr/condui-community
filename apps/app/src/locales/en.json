@@ -1,4 +1,22 @@
 {
+  "sharing": {
+    "lockExpired": "The editing lock expired. Reload the latest version before editing.",
+    "sharedBy": "Shared by {{username}}",
+    "shareProject": "Share project",
+    "permissions": "Everyone with access can edit, share, or delete this project. Only one person can edit at a time.",
+    "noUsers": "There are no other active users.",
+    "owner": "Owner",
+    "share": "Share",
+    "remove": "Remove access",
+    "deleteEveryone": "This deletes the project for everyone with access.",
+    "anotherUser": "another user",
+    "editingBy": "{{username}} is editing this project. You are in view-only mode.",
+    "lockUnavailable": "View-only: the editing lock could not be verified ({{error}}).",
+    "requestEdit": "Try to edit",
+    "discardUnsaved": "Your unsaved changes will be discarded when you reload the project. Continue?",
+    "discardOnLeave": "You cannot save without an editing lock. Leave and discard your unsaved changes?",
+    "saveBeforeLeaveFailed": "Could not save your changes. You are still in the project: {{error}}"
+  },
   "multiUser": {
     "offlineSingleUser": "Server unavailable. Only projects saved in this browser are available until you reconnect and reload.",
     "projectsFailed": "Could not load projects: {{error}}",

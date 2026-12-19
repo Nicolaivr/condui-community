@@ -38,6 +38,8 @@ import { buildTimestampedExportFilename } from '@/lib/export/exportFilename'
 import { isMultiUserMode } from './communityAuth'
 import { CommunityAccount } from './CommunityAuthUI'
 import { getServerSetting, putServerSetting } from './communityServerStorage'
+import { acquireProjectLock, releaseProjectLock } from './communityProjectSharing'
+import { CommunityProjectShareDialog } from './CommunityProjectShareDialog'
 
 const communityPrimaryButtonClass =
   'rounded-md bg-sky-600 font-semibold text-white shadow-md transition-colors duration-200 hover:bg-sky-700 hover:shadow-lg'
@@ -279,12 +281,27 @@ export default function CommunityHome() {
     )
     const trimmed = nextName?.trim()
     if (!trimmed || trimmed === project.name) return
-    const document = await loadProject(project.id)
-    if (!document) return
-    document.project.name = trimmed
-    document.project.updatedAt = new Date().toISOString()
-    await saveProject(document, { storageMode: 'local', lastOpened: project.lastOpened })
-    await refresh()
+    let locked = false
+    try {
+      if (isMultiUserMode()) {
+        const lease = await acquireProjectLock(project.id)
+        if (!lease.mine) {
+          window.alert(t('sharing.editingBy', { username: lease.editor ?? t('sharing.anotherUser') }))
+          return
+        }
+        locked = true
+      }
+      const document = await loadProject(project.id)
+      if (!document) return
+      document.project.name = trimmed
+      document.project.updatedAt = new Date().toISOString()
+      await saveProject(document, { storageMode: 'local', lastOpened: project.lastOpened })
+      await refresh()
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error))
+    } finally {
+      if (locked) await releaseProjectLock(project.id).catch((error: unknown) => logger.error('Failed to release project lock:', error))
+    }
   }
 
   const downloadProject = async (project: ProjectMetadata) => {
@@ -297,9 +314,13 @@ export default function CommunityHome() {
 
   const confirmDeleteProject = async () => {
     if (!deleteConfirm) return
-    await deleteProject(deleteConfirm.id)
-    setDeleteConfirm(null)
-    await refresh()
+    try {
+      await deleteProject(deleteConfirm.id)
+      setDeleteConfirm(null)
+      await refresh()
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error))
+    }
   }
 
   const footerYear = new Date().getFullYear()
@@ -575,6 +596,12 @@ export default function CommunityHome() {
               onRename={(project) => void renameProject(project)}
               onDownload={(project) => void downloadProject(project)}
               onDelete={(project) => setDeleteConfirm(project)}
+              onShare={isMultiUserMode() ? (project) => dialog.custom({
+                title: t('sharing.shareProject'),
+                content: <CommunityProjectShareDialog projectId={project.id} />,
+                size: 'md',
+                showCloseButton: true,
+              }) : undefined}
               onRenameFolder={(folderId, currentName) => void renameFolder(folderId, currentName)}
               onDeleteFolder={deleteFolder}
             />
@@ -598,6 +625,7 @@ export default function CommunityHome() {
       <DeleteConfirmDialog
         isOpen={!!deleteConfirm}
         projectName={deleteConfirm?.name || ''}
+        sharedProjectWarning={isMultiUserMode()}
         onConfirm={() => void confirmDeleteProject()}
         onCancel={() => setDeleteConfirm(null)}
       />

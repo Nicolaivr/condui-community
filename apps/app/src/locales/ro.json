@@ -1,4 +1,22 @@
 {
+  "sharing": {
+    "lockExpired": "Blocarea editării a expirat. Reîncărcați ultima versiune înainte de editare.",
+    "sharedBy": "Partajat de {{username}}",
+    "shareProject": "Partajează proiectul",
+    "permissions": "Orice utilizator cu acces poate edita, partaja sau șterge proiectul. O singură persoană poate edita la un moment dat.",
+    "noUsers": "Nu există alți utilizatori activi.",
+    "owner": "Proprietar",
+    "share": "Partajează",
+    "remove": "Elimină accesul",
+    "deleteEveryone": "Proiectul va fi șters pentru toți utilizatorii cu acces.",
+    "anotherUser": "alt utilizator",
+    "editingBy": "{{username}} editează acest proiect. Îl puteți doar vizualiza.",
+    "lockUnavailable": "Doar vizualizare: blocarea editării nu a putut fi verificată ({{error}}).",
+    "requestEdit": "Încearcă editarea",
+    "discardUnsaved": "Modificările nesalvate vor fi pierdute la reîncărcarea proiectului. Continuați?",
+    "discardOnLeave": "Fără blocarea editării nu puteți salva. Părăsiți proiectul și renunțați la modificările nesalvate?",
+    "saveBeforeLeaveFailed": "Modificările nu au putut fi salvate. Rămâneți în proiect: {{error}}"
+  },
   "multiUser": {
     "offlineSingleUser": "Serverul nu este disponibil. Până la reconectare și reîncărcare sunt disponibile doar proiectele din acest browser.",
     "projectsFailed": "Proiectele nu au putut fi încărcate: {{error}}",

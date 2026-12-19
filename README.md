@@ -10,7 +10,7 @@ files and working environment under their own control.
 
 The Community edition works without a managed Condui service. By default it needs no sign-in:
 projects are stored in the browser or optionally on the server. An installation can instead enable
-local multi-user accounts with private server projects. Projects can be downloaded as portable
+local multi-user accounts with private or shared server projects. Projects can be downloaded as portable
 project archives.
 These archives are fully compatible in both directions with the hosted, paid Condui edition: the
 same project can be opened and edited in either edition and moved between them without conversion.
@@ -33,7 +33,7 @@ The interface is available in Dutch, French, and English.
 ## What is different from the hosted Condui product
 
 Condui Community is self-hosted. Its default mode is single-user; optional multi-user mode provides
-local accounts and private projects. Project sharing, real-time collaboration, project history,
+local accounts and project sharing. Real-time collaboration, project history,
 managed storage, managed backups, and hosted integrations are not included.
 
 Project templates are a hosted Condui feature and are not included in Community. Community projects
@@ -141,8 +141,18 @@ For example, add these environment settings alongside the volume in the server-s
       CONDUI_ADMIN_PASSWORD: "${CONDUI_ADMIN_PASSWORD:?Set a strong administrator password}"
 ```
 
-In this mode, the administrator creates and manages accounts. Projects and server settings are
-private to each user; sharing is not yet available. Browser-only projects are not automatically
+In this mode, the administrator creates and manages accounts. Projects are private until shared
+with specific users; server settings remain private. Any user with access can edit, share, revoke
+access, or delete the project for everyone. Only one editor at a time can hold the editing lock;
+others can open the project in view-only mode and try to edit after the lock is released. Locks
+expire after 90 seconds without renewal, such as after a disconnected editor. If a lock cannot be
+verified, the editor switches to view-only mode. MCP writes are also blocked while a browser holds
+the lock. These locks do not provide real-time collaboration or automatic change merging.
+Leaving a project within the app saves pending edits before releasing its lock. If saving fails,
+the project stays open; if the lock has been lost, leaving requires confirmation to discard unsaved
+changes. Closing or reloading a browser tab with unsaved edits shows the browser's warning.
+
+Browser-only projects are not automatically
 imported into an account: download them as project archives in single-user mode and import them
 after signing in. The first administrator receives a copy of existing server projects and
 settings; the original single-user files are left untouched. Switching modes later does not sync

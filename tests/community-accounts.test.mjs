@@ -142,6 +142,67 @@ test('multi-user accounts isolate projects and limit MCP to the selected user', 
   assert.equal(list.status, 200, list.text)
   assert.match(list.text, /alice-project/)
   assert.doesNotMatch(list.text, /legacy/)
+  const bob = await request('/api/admin/users', {
+    method: 'POST', cookie: adminCookie,
+    body: { username: 'bob', password: 'bob-long-password', role: 'user' },
+  })
+  assert.equal(bob.status, 201)
+  const bobId = bob.json.user.id
+  const bobLogin = await request('/api/auth/login', {
+    method: 'POST', body: { username: 'bob', password: 'bob-long-password' },
+  })
+  identities.set(bobLogin.cookie, bobId)
+  const bobCookie = bobLogin.cookie
+  const sharesPath = '/api/collaboration/projects/legacy/shares'
+  const lockPath = '/api/collaboration/projects/legacy/lock'
+  assert.equal((await request(sharesPath, {
+    method: 'POST', cookie: aliceCookie, body: { userId: bobId, share: true },
+  })).status, 404)
+  assert.equal((await request(sharesPath, {
+    method: 'POST', cookie: adminCookie, body: { userId: aliceId, share: true },
+  })).status, 200)
+  assert.equal((await request(sharesPath, {
+    method: 'POST', cookie: aliceCookie, body: { userId: bobId, share: true },
+  })).status, 200)
+  assert.deepEqual((await request('/api/storage/projects', { cookie: bobCookie })).json.projects.map((item) => item.id), ['legacy'])
+  const [adminLock, aliceLock] = await Promise.all([
+    request(lockPath, { method: 'POST', cookie: adminCookie, body: {} }),
+    request(lockPath, { method: 'POST', cookie: aliceCookie, body: {} }),
+  ])
+  assert.equal([adminLock, aliceLock].filter((result) => result.json.mine).length, 1)
+  const winnerCookie = adminLock.json.mine ? adminCookie : aliceCookie
+  const loserCookie = adminLock.json.mine ? aliceCookie : adminCookie
+  const lease = adminLock.json.mine ? adminLock.json : aliceLock.json
+  assert.ok(lease.token)
+  assert.ok((adminLock.json.mine ? aliceLock : adminLock).json.editor)
+  const base = (await request('/api/storage/projects/legacy', { cookie: loserCookie })).json.metadata.revision
+  assert.equal((await request('/api/storage/projects/legacy', {
+    method: 'PUT', cookie: loserCookie, body: { project: legacy, baseRevision: base, force: true },
+  })).status, 423)
+  assert.equal((await request('/api/storage/projects/legacy', { method: 'DELETE', cookie: bobCookie })).status, 423)
+  assert.equal((await request('/api/storage/projects/legacy', {
+    method: 'PUT', cookie: winnerCookie, headers: { 'X-Condui-Project-Lock': lease.token },
+    body: { project: legacy, baseRevision: base },
+  })).status, 200)
+  assert.equal((await request(lockPath, {
+    method: 'DELETE', cookie: loserCookie, headers: { 'X-Condui-Project-Lock': lease.token },
+  })).status, 200)
+  assert.equal((await request(lockPath, { method: 'POST', cookie: loserCookie, body: {} })).json.mine, false)
+  assert.equal((await request(lockPath, {
+    method: 'DELETE', cookie: winnerCookie, headers: { 'X-Condui-Project-Lock': lease.token },
+  })).status, 200)
+  const aliceLease = await request(lockPath, { method: 'POST', cookie: aliceCookie, body: {} })
+  assert.equal(aliceLease.json.mine, true)
+  assert.equal((await request(sharesPath, {
+    method: 'POST', cookie: bobCookie, body: { userId: aliceId, share: false },
+  })).status, 200)
+  assert.equal((await request('/api/storage/projects/legacy', { cookie: aliceCookie })).status, 404)
+  assert.equal((await request('/api/storage/projects/legacy', {
+    method: 'PUT', cookie: aliceCookie, headers: { 'X-Condui-Project-Lock': aliceLease.json.token },
+    body: { project: legacy, baseRevision: base + 1 },
+  })).status, 404)
+  assert.equal((await request('/api/storage/projects/legacy', { method: 'DELETE', cookie: bobCookie })).status, 204)
+  assert.equal((await request('/api/storage/projects/legacy', { cookie: adminCookie })).status, 404)
   const switched = await request('/api/admin/mcp', {
     method: 'POST', cookie: adminCookie, body: { userId: admin.json.user.id },
   })

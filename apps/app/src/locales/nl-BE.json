@@ -1,4 +1,22 @@
 {
+  "sharing": {
+    "lockExpired": "De bewerkingsvergrendeling is verlopen. Herlaad de nieuwste versie voordat je bewerkt.",
+    "sharedBy": "Gedeeld door {{username}}",
+    "shareProject": "Project delen",
+    "permissions": "Iedereen met toegang kan dit project bewerken, delen of verwijderen. Slechts één persoon kan tegelijk bewerken.",
+    "noUsers": "Er zijn geen andere actieve gebruikers.",
+    "owner": "Eigenaar",
+    "share": "Delen",
+    "remove": "Toegang verwijderen",
+    "deleteEveryone": "Dit verwijdert het project voor iedereen met toegang.",
+    "anotherUser": "een andere gebruiker",
+    "editingBy": "{{username}} bewerkt dit project. Je kunt het alleen bekijken.",
+    "lockUnavailable": "Alleen bekijken: de bewerkingsvergrendeling kon niet worden gecontroleerd ({{error}}).",
+    "requestEdit": "Probeer te bewerken",
+    "discardUnsaved": "Je niet-opgeslagen wijzigingen gaan verloren als je het project herlaadt. Doorgaan?",
+    "discardOnLeave": "Zonder bewerkingsvergrendeling kun je niet opslaan. Verlaten en je niet-opgeslagen wijzigingen verwijderen?",
+    "saveBeforeLeaveFailed": "Je wijzigingen konden niet worden opgeslagen. Je blijft in het project: {{error}}"
+  },
   "multiUser": {
     "offlineSingleUser": "Server niet beschikbaar. Alleen projecten in deze browser zijn beschikbaar totdat je opnieuw verbinding maakt en herlaadt.",
     "projectsFailed": "Projecten laden mislukt: {{error}}",

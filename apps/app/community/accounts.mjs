@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { DatabaseSync } from 'node:sqlite'
 import { openStorage } from './storage.mjs'
+import { createCollaboration } from './collaboration.mjs'
 
 const scrypt = promisify(scryptCallback)
 const SESSION_SECONDS = 12 * 60 * 60
@@ -360,5 +361,6 @@ export async function createAccounts({ dataDirectory, env = process.env }) {
     return true
   }
 
-  return { handle, getUser, getStorage, getMcpUser, checkOrigin, close: () => db.close() }
+  const collaboration = createCollaboration({ db, getStorage })
+  return { handle, getUser, getStorage, getMcpUser, checkOrigin, collaboration, close: () => db.close() }
 }

@@ -1,4 +1,22 @@
 {
+  "sharing": {
+    "lockExpired": "Blokada edycji wygasła. Przed edycją wczytaj najnowszą wersję.",
+    "sharedBy": "Udostępnione przez {{username}}",
+    "shareProject": "Udostępnij projekt",
+    "permissions": "Każda osoba z dostępem może edytować, udostępniać lub usuwać projekt. Edytować może tylko jedna osoba naraz.",
+    "noUsers": "Nie ma innych aktywnych użytkowników.",
+    "owner": "Właściciel",
+    "share": "Udostępnij",
+    "remove": "Usuń dostęp",
+    "deleteEveryone": "Projekt zostanie usunięty dla wszystkich osób z dostępem.",
+    "anotherUser": "inny użytkownik",
+    "editingBy": "{{username}} edytuje ten projekt. Możesz go tylko przeglądać.",
+    "lockUnavailable": "Tylko do odczytu: nie można sprawdzić blokady edycji ({{error}}).",
+    "requestEdit": "Spróbuj edytować",
+    "discardUnsaved": "Niezapisane zmiany zostaną utracone po przeładowaniu projektu. Kontynuować?",
+    "discardOnLeave": "Bez blokady edycji nie można zapisać zmian. Opuścić projekt i odrzucić niezapisane zmiany?",
+    "saveBeforeLeaveFailed": "Nie udało się zapisać zmian. Pozostajesz w projekcie: {{error}}"
+  },
   "multiUser": {
     "offlineSingleUser": "Serwer jest niedostępny. Do ponownego połączenia i odświeżenia dostępne są tylko projekty zapisane w tej przeglądarce.",
     "projectsFailed": "Nie udało się wczytać projektów: {{error}}",

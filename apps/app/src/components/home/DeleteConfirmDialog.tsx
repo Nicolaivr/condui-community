@@ -8,6 +8,7 @@ interface DeleteConfirmDialogProps {
   purchasedProject?: boolean
   /** The account's free cloud project: warn, and offer Versions instead. */
   freeCloudProject?: boolean
+  sharedProjectWarning?: boolean
   onOpenVersions?: () => void
   onConfirm: () => void
   onCancel: () => void
@@ -19,6 +20,7 @@ function DeleteConfirmDialog({
   slotAvailableAtLabel,
   purchasedProject = false,
   freeCloudProject = false,
+  sharedProjectWarning = false,
   onOpenVersions,
   onConfirm,
   onCancel,
@@ -68,6 +70,7 @@ function DeleteConfirmDialog({
           <p className="text-gray-600 dark:text-gray-400 text-center mb-4">
             {purchasedProject && <>{t('project.deleteConfirmPurchased')} </>}
             {t('project.deleteConfirmIrreversible')}
+            {sharedProjectWarning && <> {t('sharing.deleteEveryone')}</>}
             {slotAvailableAtLabel && (
               <> {t('project.deleteConfirmCooldown', { date: slotAvailableAtLabel })}</>
             )}

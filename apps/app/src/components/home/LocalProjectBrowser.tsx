@@ -37,6 +37,7 @@ type LocalProjectBrowserProps = {
   onRename: (project: ProjectMetadata) => void
   onDownload: (project: ProjectMetadata) => void
   onDelete: (project: ProjectMetadata) => void
+  onShare?: (project: ProjectMetadata) => void
   onRenameFolder: (folderId: string, currentName: string) => void
   onDeleteFolder: (folderId: string, projectCount: number) => void
 }
@@ -46,6 +47,7 @@ type LocalProjectActionsProps = {
   onRename: (project: ProjectMetadata) => void
   onDownload: (project: ProjectMetadata) => void
   onDelete: (project: ProjectMetadata) => void
+  onShare?: (project: ProjectMetadata) => void
   compact?: boolean
 }
 
@@ -59,6 +61,7 @@ function LocalProjectActions({
   onRename,
   onDownload,
   onDelete,
+  onShare,
   compact = false,
 }: LocalProjectActionsProps) {
   const { t } = useTranslation()
@@ -86,6 +89,16 @@ function LocalProjectActions({
         <MoreHorizontal className="h-5 w-5" aria-hidden />
       </button>
       <HomeMenuPortal open={open} anchorRef={anchorRef} onClose={() => setOpen(false)}>
+        {onShare && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { setOpen(false); onShare(project) }}
+            className={itemClass}
+          >
+            {t('sharing.shareProject')}
+          </button>
+        )}
         <button
           type="button"
           role="menuitem"
@@ -140,6 +153,7 @@ function LocalProjectItem({
   onRename,
   onDownload,
   onDelete,
+  onShare,
 }: LocalProjectItemProps) {
   const { t } = useTranslation()
   const date = formatProjectDate(project)
@@ -179,12 +193,14 @@ function LocalProjectItem({
             <span className="ph-mask">{project.name}</span>
           </p>
           <p className="text-xs text-gray-500 dark:text-gray-400">{date}</p>
+          {project.ownerName && <p className="text-xs text-slate-600 dark:text-slate-300">{t('sharing.sharedBy', { username: project.ownerName })}</p>}
         </div>
         <LocalProjectActions
           project={project}
           onRename={onRename}
           onDownload={onDownload}
           onDelete={onDelete}
+          onShare={onShare}
           compact
         />
       </div>
@@ -215,12 +231,14 @@ function LocalProjectItem({
               <span className="ph-mask">{project.name}</span>
             </h3>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{date}</p>
+            {project.ownerName && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t('sharing.sharedBy', { username: project.ownerName })}</p>}
           </button>
           <LocalProjectActions
             project={project}
             onRename={onRename}
             onDownload={onDownload}
             onDelete={onDelete}
+            onShare={onShare}
           />
         </div>
       </div>
@@ -245,6 +263,7 @@ export function LocalProjectBrowser({
   onRename,
   onDownload,
   onDelete,
+  onShare,
   onRenameFolder,
   onDeleteFolder,
 }: LocalProjectBrowserProps) {
@@ -299,6 +318,7 @@ export function LocalProjectBrowser({
             onRename={onRename}
             onDownload={onDownload}
             onDelete={onDelete}
+            onShare={onShare}
           />
         ))}
       </div>

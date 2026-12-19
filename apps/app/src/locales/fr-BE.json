@@ -1,4 +1,22 @@
 {
+  "sharing": {
+    "lockExpired": "Le verrou de modification a expiré. Rechargez la dernière version avant de modifier.",
+    "sharedBy": "Partagé par {{username}}",
+    "shareProject": "Partager le projet",
+    "permissions": "Toute personne ayant accès peut modifier, partager ou supprimer ce projet. Une seule personne peut le modifier à la fois.",
+    "noUsers": "Il n'y a pas d'autres utilisateurs actifs.",
+    "owner": "Propriétaire",
+    "share": "Partager",
+    "remove": "Retirer l'accès",
+    "deleteEveryone": "Cela supprime le projet pour toutes les personnes ayant accès.",
+    "anotherUser": "un autre utilisateur",
+    "editingBy": "{{username}} modifie ce projet. Vous êtes en lecture seule.",
+    "lockUnavailable": "Lecture seule : le verrou de modification n'a pas pu être vérifié ({{error}}).",
+    "requestEdit": "Essayer de modifier",
+    "discardUnsaved": "Vos modifications non enregistrées seront perdues au rechargement du projet. Continuer ?",
+    "discardOnLeave": "Sans verrou de modification, vous ne pouvez pas enregistrer. Quitter et perdre vos modifications non enregistrées ?",
+    "saveBeforeLeaveFailed": "Impossible d'enregistrer vos modifications. Vous restez dans le projet : {{error}}"
+  },
   "multiUser": {
     "offlineSingleUser": "Serveur indisponible. Seuls les projets de ce navigateur sont disponibles jusqu'à la reconnexion et au rechargement.",
     "projectsFailed": "Impossible de charger les projets : {{error}}",
